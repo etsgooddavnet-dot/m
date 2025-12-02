@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Ets GOOD DAV NET — Catalogue + Admin (FINAL)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root{--accent1:#3b82f6;--accent2:#8b5cf6}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#fff;min-height:100vh}
+  header{padding:20px 20px 6px 20px;text-align:center;font-size:28px;font-weight:700;position:relative}
+
+  /* fixed logos */
+  .fixed-logo{position:fixed;z-index:1000;max-width:140px;max-height:80px;object-fit:contain}
+  .logo-top-left{top:12px;left:12px}
+  .logo-top-right{top:12px;right:12px}
+
+  /* phrase sous le nom */
+  #contactUnderHeader{
+    text-align:center;
+    color:white;
+    margin-top:6px;
+    font-size:15px;
+    font-weight:600;
+  }
+
+  .wrap{max-width:1000px;margin:20px auto;padding:20px;background:#fff;color:#111;border-radius:12px;box-shadow:0 6px 30px rgba(0,0,0,.2)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+  .controls input,.controls select{padding:8px;border-radius:8px;border:1px solid #ccc;flex:1}
+
+  #catalogue{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:15px}
+  .card{background:#fafafa;border:1px solid #e1e1e1;border-radius:10px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+  .thumb{width:84px;height:84px;border-radius:8px;object-fit:cover;background:#ddd}
+  .meta h3{margin:0 0 6px 0;font-size:18px}
+  .meta p{margin:3px 0;color:#333;font-size:14px}
+  .meta .prix{font-weight:700;margin-top:8px}
+  .meta .actions{margin-top:10px;display:flex;gap:8px}
+
+  button{cursor:pointer;border-radius:8px;padding:8px 12px;border:none;background:var(--accent1);color:white}
+  .btn-outline{background:transparent;border:1px solid var(--accent1);color:var(--accent1)}
+  .danger{background:#e53e3e}
+
+  /* popup overlays */
+  #popup,#popupAdmin,#popupAchat,#popupDownload{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:999
+  }
+  .popup-box{background:white;color:#111;padding:18px;border-radius:12px;max-width:760px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.3);position:relative}
+  .popup-box h3{margin-top:0}
+  .small{font-size:13px;color:#444}
+
+  .popup-close {
+    position:absolute; top:10px; right:10px; background:transparent; border:none; font-weight:700; font-size:18px; cursor:pointer;
+  }
+
+  footer{text-align:center;color:#fff;margin:18px 0 40px}
+  .muted{color:#fff;font-size:15px;font-weight:600}
+
+  /* image achat (à droite) */
+  .achat-img{
+    width:180px;
+    border-radius:10px;
+    float:right;
+    margin-left:15px;
+    object-fit:cover;
+  }
+
+  /* responsive */
+  @media(max-width:600px){
+    .achat-img{width:120px}
+  }
+
+</style>
+</head>
+<body>
+
+<!-- Fixed logos visible on all machines -->
+<img src="https://i.ibb.co/QvsMc89k/getimg-ai-img-OOt3v83-U09raowqv-UMpj-X.jpg" alt="logo-right" class="fixed-logo logo-top-right" onerror="this.style.display='none'">
+<img src="https://i.ibb.co/GvBKL5hK/logo-Copie.jpg" alt="logo-left" class="fixed-logo logo-top-left" onerror="this.style.display='none'">
+
+<header>Ets GOOD DAV NET — Catalogue public</header>
+
+<!-- LA PHRASE DEMANDÉE SOUS LE NOM DE L'ENTREPRISE -->
+<div id="contactUnderHeader">
+  Contact & Paiement : +229 01 47 44 24 16 | +229 01 91 16 84 89 — ETAKOUANA DAVID MAHOUTON
+</div>
+
+<button id="adminBtn" style="position:fixed;top:15px;right:15px;background:#000;color:#fff;z-index:1001" onclick="openAdminLogin()">ADMIN</button>
+
+<div class="wrap">
+  <div class="controls">
+    <input id="q" type="search" placeholder="Rechercher par nom..." oninput="renderCatalogue()" />
+    <select id="sort" onchange="renderCatalogue()">
+      <option value="nom">Trier par nom (A→Z)</option>
+      <option value="prix">Trier par prix (croissant)</option>
+      <option value="date">Trier par date (récent→ancien)</option>
+    </select>
+    <select id="filtrePrix" onchange="renderCatalogue()">
+      <option value="all">Tous les prix</option>
+      <option value="free">Gratuit (0)</option>
+      <option value="paid">&gt; 0</option>
+    </select>
+  </div>
+
+  <div id="catalogue"></div>
+
+  <div id="empty" style="display:none;padding:10px;border-radius:8px;background:#fff7e6;border:1px solid #ffe3b3;color:#8a5a00;margin-top:12px">
+    Aucun logiciel trouvé.
+  </div>
+</div>
+
+<footer>
+  <div class="muted">Contact & Paiement : +229 01 47 44 24 16 | +229 01 91 16 84 89 — ETAKOUANA DAVID MAHOUTON</div>
+</footer>
+
+<!-- POPUPS -->
+<div id="popupAdmin"><div class="popup-box" id="popupAdminBox"></div></div>
+<div id="popupAchat"><div class="popup-box" id="popupAchatBox"></div></div>
+<div id="popupDownload"><div class="popup-box" id="popupDownloadBox"></div></div>
+
+<script>
+/* --- LISTE COMPLÈTE DES LOGICIELS (intégrée) --- */
+const defaultLogiciels = [
+  { nom:"CREATEUR DE SITE WEB", image:"https://i.ibb.co/4wVk4DF4/CREATEUR-DE-SITE-Web.jpg", desc:"Création automatique de site web", prix:0, fichier:"https://download1346.mediafire.com/wgwld5h6hbrgCLz7zfCNo4MtJlGC91ajoV_aPAMAN9s3wYTi9--JbHaqFTWmBlp9fhafhw8xnXxWOISy30T8iTCAP1qglN0mvxZapVMEc4hlzeQ3pnUc-aOcLZ96ITL-7l_xwDiXs4pT8nc4CigBWU9l8VGbTBuU8QAKEsbSxCmOIMc/ovffjj7khlm4xfj/CREATEURE+DE+SITE+WEB.exe", date:Date.now() },
+  { nom:"CHANGEUR DE FOND DE PHOTO", image:"https://i.ibb.co/1tX52DzR/CHANGEUR-DE-FOND-DE-PHOTO.jpg", desc:"Changer automatiquement l’arrière-plan", prix:0, fichier:"https://download1335.mediafire.com/g4zvnczw70fgUP69DA8o1Iu0Mofk_zZYQLp-SGvIjsRS-8rEciel02i31DPTiE5YUOYN--lLd6dz5X3RxF2M_4Y-EFAWn6IgMB47zqmFw3UVFkNK3_qI-c7b1FTx545GmdK__XWZ1FKTBHtWJ_6GpHx18U-3iO3-QM0bHBb_1fBFW1I/fh63ir74dcbvcdp/CHANGEUR+DE+FOND+DE+PHOTO.exe", date:Date.now() },
+  { nom:"IMAGE TO TEXT", image:"https://i.ibb.co/xtq74Twj/IMAGE-TO-TEXT.jpg", desc:"Convertir image en texte", prix:0, fichier:"https://download1588.mediafire.com/rnyfwke4iccgtsBm-4IMgIw3I-VWZbm9JiAejaZ6su83OT-F29IfPLmz9g3IIq7eExyeGa_qqpdd0sZjJV3xECTCsN7RSAeBYXYdYQudxve3UR9fPGt9Q0WKszSMHtCOMF0LjaGbR4qxf_zSQbv3mXB1av-PzlmJe4coOdOf4ICiK5E/p4y55z4qz0m0h6e/IMAGE+TO+TEXT.exe", date:Date.now() },
+  { nom:"MON REPERTOIRE TELEPHONIQUE", image:"https://i.ibb.co/3YdyvWMT/MON-REPERTOIRE-TELEPHONIQUE.png", desc:"Sauvegarde des contacts", prix:0, fichier:"https://download1325.mediafire.com/1q3ek5kh4rzgB5heneYaYXuV6RIehVjgv3I_tmYc9W01lbBe89n6OomvDpx1DXp8JRbbGilGexhE9txdmz7bCThiSNzyt5Saspdp4-kyuj09wWixLP4bdfhXiaeB9Hop8MhG6Rz_lUGrQTp80o7opo7rx6kEo7YLb4xND6bghBGpRtE/qyzvanw1owil8bb/REPERTOIRE+TELEPHONIQUE.exe", date:Date.now() },
+  { nom:"LECTEUR VIDEO", image:"https://i.ibb.co/fVV2s33W/LECTEUR-VIDEO.jpg", desc:"Lecteur multimédia rapide", prix:0, fichier:"https://download938.mediafire.com/50fxikky1gqgzs-IANc2iEYoOxnDUbJd1bDasQ9Mv-8NORmGSV5KSkwUsrxelhBNwcrUJTPqojBwOVgW3T8P8p2-4oeL288UbQ4B4H1z-6Iz7OcaxwR6KInl9HaYEw-sS-7z41pPWJq92AXuYoBpVRZMptZhQ56LIFW-uzTLsOrsyN0/g3p5b79w6rpfau3/LECTEUR++VIDEO.exe", date:Date.now() },
+  { nom:"GENERATEUR DE .BAT", image:"https://i.ibb.co/0pmFrKSN/GENERATEUR-DE-BAT.jpg", desc:"Créer facilement des fichiers .bat", prix:0, fichier:"https://download1530.mediafire.com/4eurj1kfcecgkP8kGl1DMwMuRmLMWkJ2bvudVqYzw_UPkiMshjQqPE_EZD8WIwk9i9fKr2W3j3Uv67qCbnoWAOz9XXcHcJQiSEG9BMyt7RcwfYiDsizW7-S39xZKnXqIrOSJ0E9jWT6WQ3X7xcbdUcwQU8CdNQXLf5Y5K9vJqqJqEPU/4qdg3jsm65mllvq/GENERATEUR+DE+.BAT.exe", date:Date.now() },
+  { nom:"TV WEB", image:"https://i.ibb.co/BHBXSWYw/TV-WEB.jpg", desc:"Regarder la TV en ligne", prix:0, fichier:"https://download1654.mediafire.com/799eph6hu6dguCGFKk1t60zHlvMqIlmK6E9VpmHFJ9mtOK3p9vzxAgiLDKf3ZZdxv-Mtg_YKDRTSoSLh2Kfoak03LDZ1Xdvzt554DHCq_dGoaviZTZOzbUMb6C1ue2lVCiedr0Ot7KLpFk24i26j4Tw88nJ_1ygnZHk7Jph6_YfAzm4/yyf9si7df1xyvda/TV+WEB.exe", date:Date.now() },
+  { nom:"REPERTOIRE DE LOGICIEL", image:"https://i.ibb.co/Q3DrPbg6/REPERTOIRE-DE-LOGICIEL.jpg", desc:"Gestion des logiciels", prix:0, fichier:"https://download1075.mediafire.com/8cu8tite8zig9ZTEqGfMdHyPyDj43QGeu9iVQ-tEAJAbv-_APQXa42SmxTq4jHTFOgNqDbybSerbpBgVeofwWTmj1EWnaNpBAyeYf8caidEWQ72-g_P0I2oKTeKOmMHICsZOQXiuenUnrc7P53TVbwXImWYtToGLwXdNqROjOR5NnO4/8h1cr5fqiwpifyz/REPERTOIRE+DE+LOGICIEL.exe", date:Date.now() }
+];
+
+const FIXED_PRICE = 2000; // affiché
+let adminPass = localStorage.getItem("adminPass") || "52522";
+
+/* Persistence */
+function getLogiciels(){
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem("logiciels")||"[]"); } catch(e){}
+  if(saved.length === 0){
+    localStorage.setItem("logiciels", JSON.stringify(defaultLogiciels));
+    return defaultLogiciels;
+  }
+  return saved;
+}
+function saveLogiciels(l){ localStorage.setItem("logiciels",JSON.stringify(l)); }
+
+/* Rendu catalogue */
+function renderCatalogue(){
+  const container = document.getElementById('catalogue');
+  const q = (document.getElementById('q').value || '').toLowerCase();
+  const sort = document.getElementById('sort').value;
+  const filtre = document.getElementById('filtrePrix').value;
+  let list = getLogiciels();
+
+  if(q) list = list.filter(l=>l.nom.toLowerCase().includes(q));
+  if(filtre==='free') list=list.filter(l=>Number(l.prix)===0);
+  if(filtre==='paid') list=list.filter(l=>Number(l.prix)>0);
+
+  if(sort==='nom') list.sort((a,b)=>a.nom.localeCompare(b.nom));
+  if(sort==='prix') list.sort((a,b)=>(Number(a.prix)-Number(b.prix)));
+  if(sort==='date') list.sort((a,b)=>b.date-a.date);
+
+  container.innerHTML='';
+  if(!list.length){
+    document.getElementById('empty').style.display='block';
+    return;
+  } else document.getElementById('empty').style.display='none';
+
+  list.forEach((l,i)=>{
+    const div=document.createElement("div");
+    div.className="card";
+    div.innerHTML=`
+      <img class="thumb" src="${l.image||''}" onerror="this.style.display='none'">
+      <div class="meta">
+        <h3>${l.nom}</h3>
+        <p class="small">${l.desc||''}</p>
+        <div class="prix">${FIXED_PRICE} FCFA</div>
+        <div class="actions">
+          <button class="btn-outline" onclick="openAchat(${i})">Acheter</button>
+          <button onclick="openDownload(${i})">Télécharger</button>
+        </div>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+/***********************/
+/***   ADMIN   *********/
+/***********************/
+function openAdminLogin(){
+  const box=document.getElementById("popupAdminBox");
+  box.innerHTML=`
+    <h3>Connexion Admin</h3>
+    <input id="adminInput" type="password" placeholder="Mot de passe" style="width:100%;padding:8px;margin:10px 0">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="closeAdmin()">Annuler</button>
+      <button onclick="checkAdmin()">Valider</button>
+    </div>
+  `;
+  document.getElementById("popupAdmin").style.display="flex";
+}
+function checkAdmin(){
+  const v=document.getElementById("adminInput").value;
+  if(v===adminPass){ openAdminPanel(); }
+  else alert("Mot de passe incorrect");
+}
+
+let editingIndex = null;
+function openAdminPanel(){
+  const box=document.getElementById("popupAdminBox");
+  const logiciels = getLogiciels();
+  box.innerHTML=`
+    <button class="popup-close" onclick="closeAdmin()">✕</button>
+    <h3>Panneau Administrateur</h3>
+
+    <p><b>Changer le mot de passe :</b></p>
+    <input id="newPass" placeholder="Nouveau mot de passe" style="width:100%;padding:8px">
+    <button onclick="changePass()">Changer</button>
+
+    <hr>
+
+    <h4>Ajouter / Modifier un logiciel</h4>
+    <input id="nom" placeholder="Nom" style="width:100%;padding:8px">
+    <input id="image" placeholder="URL Image" style="width:100%;padding:8px;margin-top:6px">
+    <textarea id="desc" placeholder="Description" style="width:100%;padding:8px;margin-top:6px"></textarea>
+    <input id="prix" placeholder="Prix" type="number" style="width:100%;padding:8px;margin-top:6px">
+    <input id="file" placeholder="Lien téléchargement" style="width:100%;padding:8px;margin-top:6px">
+
+    <div id="pubActions" style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="cancelEdit()" id="cancelEditBtn" style="display:none">Annuler</button>
+      <button onclick="publish()" id="publishBtn">Publier</button>
+      <button onclick="updateItem()" id="updateBtn" style="display:none">Mettre à jour</button>
+    </div>
+
+    <hr>
+
+    <h4>Logiciels publiés</h4>
+    <div class="admin-list" id="adminList">
+      ${logiciels.length ? '' : '<div class="muted-admin">Aucun logiciel publié.</div>'}
+    </div>
+
+    <hr>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="closeAdmin()">Fermer</button>
+    </div>
+  `;
+  renderAdminList();
+}
+
+function renderAdminList(){
+  const listEl = document.getElementById('adminList');
+  const list = getLogiciels();
+  if(!list.length){ listEl.innerHTML='<div class="muted-admin">Aucun logiciel publié.</div>'; return; }
+  listEl.innerHTML = '';
+  list.forEach((l,i)=>{
+    const item = document.createElement('div');
+    item.className = 'admin-item';
+    item.style.display = 'flex';
+    item.style.alignItems = 'center';
+    item.style.gap = '10px';
+    item.style.padding = '8px';
+    item.style.borderBottom = '1px solid #eee';
+    item.innerHTML = `
+      <div style="width:56px">
+        <img src="${l.image||''}" style="width:48px;height:48px;border-radius:6px;object-fit:cover" onerror="this.style.display='none'">
+      </div>
+      <div style="flex:1">
+        <div><strong>${l.nom}</strong></div>
+        <div style="font-size:13px;color:#666">${(l.prix||0)} FCFA • ${new Date(l.date).toLocaleString()}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-outline" onclick="editLogiciel(${i})">Modifier</button>
+        <button class="danger" onclick="deleteLogiciel(${i})">Supprimer</button>
+      </div>
+    `;
+    listEl.appendChild(item);
+  });
+}
+
+function changePass(){
+  const np=document.getElementById("newPass").value.trim();
+  if(np.length<3){alert("Mot de passe trop court");return;}
+  adminPass=np;
+  localStorage.setItem("adminPass",np);
+  alert("Mot de passe changé");
+}
+
+function publish(){
+  const n=document.getElementById("nom").value.trim();
+  if(!n) return alert("Nom obligatoire");
+  const l=getLogiciels();
+  l.push({
+    nom:n,
+    image:document.getElementById("image").value.trim(),
+    desc:document.getElementById("desc").value.trim(),
+    prix:Number(document.getElementById("prix").value.trim()||0),
+    fichier:document.getElementById("file").value.trim(),
+    date:Date.now()
+  });
+  saveLogiciels(l);
+  renderCatalogue();
+  renderAdminList();
+  clearForm();
+  alert("Logiciel publié !");
+}
+
+function editLogiciel(i){
+  const l = getLogiciels()[i];
+  editingIndex = i;
+  document.getElementById("nom").value = l.nom || '';
+  document.getElementById("image").value = l.image || '';
+  document.getElementById("desc").value = l.desc || '';
+  document.getElementById("prix").value = l.prix || 0;
+  document.getElementById("file").value = l.fichier || '';
+
+  document.getElementById("publishBtn").style.display = 'none';
+  document.getElementById("updateBtn").style.display = 'inline-block';
+  document.getElementById("cancelEditBtn").style.display = 'inline-block';
+  document.getElementById("popupAdminBox").scrollTop = 0;
+}
+
+function updateItem(){
+  if(editingIndex === null) return alert("Aucune édition en cours");
+  const l = getLogiciels();
+  const n = document.getElementById("nom").value.trim();
+  if(!n) return alert("Nom obligatoire");
+  l[editingIndex] = {
+    ...l[editingIndex],
+    nom: n,
+    image: document.getElementById("image").value.trim(),
+    desc: document.getElementById("desc").value.trim(),
+    prix: Number(document.getElementById("prix").value.trim()||0),
+    fichier: document.getElementById("file").value.trim(),
+  };
+  saveLogiciels(l);
+  renderCatalogue();
+  renderAdminList();
+  clearForm();
+  editingIndex = null;
+  document.getElementById("publishBtn").style.display = 'inline-block';
+  document.getElementById("updateBtn").style.display = 'none';
+  document.getElementById("cancelEditBtn").style.display = 'none';
+  alert("Logiciel mis à jour !");
+}
+
+function cancelEdit(){
+  editingIndex = null;
+  clearForm();
+  document.getElementById("publishBtn").style.display = 'inline-block';
+  document.getElementById("updateBtn").style.display = 'none';
+  document.getElementById("cancelEditBtn").style.display = 'none';
+}
+
+function clearForm(){
+  const fids = ['nom','image','desc','prix','file','newPass','adminInput'];
+  fids.forEach(id=>{ if(document.getElementById(id)) document.getElementById(id).value = '' });
+}
+
+function deleteLogiciel(i){
+  if(!confirm("Supprimer définitivement ce logiciel ?")) return;
+  const l = getLogiciels();
+  l.splice(i,1);
+  saveLogiciels(l);
+  renderCatalogue();
+  renderAdminList();
+}
+
+/* --- ACHAT (popup avec image affichée à droite) --- */
+function openAchat(i){
+  const l=getLogiciels()[i];
+  const box=document.getElementById("popupAchatBox");
+  box.innerHTML=`
+    <button class="popup-close" onclick="closeAchat()">✕</button>
+
+    <img src="https://i.ibb.co/HLCkrkFf/7c1cbd06bc14443fb4cb385d2a7a10c9.jpg" class="achat-img" alt="image-achat">
+
+    <h3>Achat : ${l.nom}</h3>
+    <p>Prix : <b>${FIXED_PRICE} FCFA</b></p>
+
+    <p>Payer au : <b>+229 01 47 44 24 16</b><br>
+    Nom : <b>ETAKOUANA DAVID MAHOUTON</b></p>
+
+    <hr>
+
+    <p><b>Email :</b><br>etsgooddavnet@gmail.com<br>etakouana35@gmail.com</p>
+
+    <p><b>Site :</b><br><a href="http://etsgooddavnet-dot.github.io/com/" target="_blank">http://etsgooddavnet-dot.github.io/com/</a></p>
+
+    <p><b>Boutique :</b><br><a href="https://etsgooddavnet-dot.github.io/r/" target="_blank">https://etsgooddavnet-dot.github.io/r/</a></p>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button onclick="closeAchat()">Fermer</button>
+    </div>
+  `;
+  document.getElementById("popupAchat").style.display="flex";
+}
+function closeAchat(){document.getElementById("popupAchat").style.display="none";}
+
+/* --- DOWNLOAD (protégé par mot de passe admin) --- */
+function openDownload(i){
+  const l=getLogiciels()[i];
+  const box=document.getElementById("popupDownloadBox");
+  box.innerHTML=`
+    <button class="popup-close" onclick="closeDownload()">✕</button>
+    <h3>Mot de passe requis</h3>
+    <p>Entrez le mot de passe admin pour télécharger : <b>${l.nom}</b></p>
+    <input id="dlPass" type="password" style="width:100%;padding:8px;margin-bottom:10px">
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="closeDownload()">Fermer</button>
+      <button onclick="checkDownload(${i})">Valider</button>
+    </div>
+    <p class="small">Si le téléchargement ne se lance pas automatiquement, un lien direct s'ouvrira dans un nouvel onglet.</p>
+  `;
+  document.getElementById("popupDownload").style.display="flex";
+}
+
+function getFilenameFromURL(u){
+  try{ const p = u.split('/').pop().split('?')[0]; return decodeURIComponent(p); }catch(e){return 'download.bin'}
+}
+
+function checkDownload(i){
+  const v=document.getElementById("dlPass").value;
+  if(v===adminPass){
+    const l=getLogiciels()[i];
+    // tentative de fetch pour forcer téléchargement sans quitter la page
+    fetch(l.fichier).then(res=>{
+      if(!res.ok) throw new Error('Network response not ok');
+      return res.blob();
+    }).then(blob=>{
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getFilenameFromURL(l.fichier) || 'download.exe';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      closeDownload();
+    }).catch(err=>{
+      // fallback : ouverture dans un nouvel onglet (peut rediriger vers mediafire)
+      console.warn('Fetch/download failed, falling back to direct navigation:', err);
+      window.open(l.fichier, '_blank');
+      closeDownload();
+    });
+  } else alert("Mot de passe incorrect");
+}
+function closeDownload(){document.getElementById("popupDownload").style.display="none";}
+
+/* Utils */
+function closeAdmin(){ document.getElementById("popupAdmin").style.display="none"; editingIndex = null; }
+
+/* Initial render */
+renderCatalogue();
+</script>
+
+</body>
+</html>
